@@ -43,12 +43,58 @@ int tj_hud_active(void) {
     return Pico.video.reg[18] == 0x98 && Pico.video.reg[17] == 0 && !(Pico.video.reg[12] & 1);
 }
 
+/* The game only paints the weapon and cookie counters when something is picked up (or thrown), so
+ * ammunition held before that would not show. Their cells are filled in here from the game's own
+ * counts instead, with the same tiles the game would use. */
+static unsigned ram8(unsigned a) { return ((const uint8_t *)PicoMem.ram)[(a & 0xffff) ^ 1]; }
+static unsigned ram16(unsigned a) { return *(const uint16_t *)((const uint8_t *)PicoMem.ram + (a & 0xfffe)); }
+
+/* a tile from one of the HUD's tables in the ROM, as a name table entry */
+static unsigned hud_tile(unsigned table) {
+    return (uint16_t)(*(const uint16_t *)(Pico.rom + table) + ram16(0xe88e));
+}
+
+/* weapon icon (two cells) and BCD count (two cells), from column col */
+static void weapon(uint16_t *row, int col, unsigned count) {
+    unsigned stage = ram16(0xfc1c) & 0xff, type = stage > 2 ? stage + 1 : stage;
+    unsigned hi = count >> 4, lo = count & 15;
+    for (int i = 0; i < 4; i++) row[col + i] = hud_tile(0xf5dc);            /* blank */
+    if (!count || hi > 9 || lo > 9 || stage > 7)
+        return;
+    row[col] = hud_tile(0xf5b2 + 4 * type);
+    row[col + 1] = hud_tile(0xf5b2 + 4 * type + 2);
+    if (hi) {
+        row[col + 2] = hud_tile(0xf5dc + 2 * (hi + 1));
+        row[col + 3] = hud_tile(0xf5dc + 2 * (lo + 1));
+    } else
+        row[col + 2] = hud_tile(0xf5dc + 2 * (lo + 1));
+}
+
+static void counters(uint16_t *row) {
+    int tom = ram8(0xfc18) != 0;                 /* Tom is playing; else the only player is Jerry */
+    if (tom)
+        weapon(row, 5, ram8(0xcd4a));
+    if (!tom)
+        weapon(row, 23, ram8(0xcd4a));
+    else if (ram8(0xfc1a))                       /* two players */
+        weapon(row, 23, ram8(0xce0c));
+    unsigned cookies = ram8(0xfc2b);
+    if (cookies <= 4) {
+        row[15] = hud_tile(0xf596 + 4 * cookies);
+        row[16] = hud_tile(0xf596 + 4 * cookies + 2);
+    }
+}
+
 static void read_strip(void) {
     const uint16_t *vram = PicoMem.vram, *cram = PicoMem.cram;
     unsigned nt = (Pico.video.reg[3] & 0x3e) << 9;       /* word address */
+    uint16_t second[32];                                /* the row with the counters */
+    for (int col = 0; col < 32; col++)
+        second[col] = vram[(nt + 25 * 32 + col) & 0x7fff];
+    counters(second);
     for (int row = 0; row < 4; row++)
         for (int col = 0; col < 32; col++) {
-            unsigned e = vram[(nt + (24 + row) * 32 + col) & 0x7fff];
+            unsigned e = row == 1 ? second[col] : vram[(nt + (24 + row) * 32 + col) & 0x7fff];
             const uint16_t *tile = vram + (e & 0x7ff) * 16, *pal = cram + ((e >> 13) & 3) * 16;
             for (int y = 0; y < 8; y++) {
                 const uint16_t *line = tile + (e & 0x1000 ? 7 - y : y) * 2;

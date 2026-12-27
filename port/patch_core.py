@@ -16,7 +16,7 @@ if not os.path.isdir(out):
     shutil.copytree(src, out, ignore=shutil.ignore_patterns('.git'))
 else:
     for rel in ('cpu/fame/famec.c', 'pico/sek.c', 'Makefile', 'platform/common/main.c', 'platform/3ds/plat.c', 'platform/3ds/emu.c',
-                'platform/common/emu.c'):
+                'platform/common/emu.c', 'platform/libpicofe/3ds/sndout_3ds.c'):
         shutil.copy(os.path.join(src, rel), os.path.join(out, rel))
 
 # Run a recompiled block when there is one for the current PC, else interpret one instruction.
@@ -79,6 +79,20 @@ edit('platform/common/emu.c', '\tnotice_msg_time = plat_get_ticks_ms();\n',
 edit('platform/common/emu.c', '\t// volume is treated in special way and triggered every frame\n',
      '#ifdef __3DS__\n\t{ extern void tj_autoplay(void); tj_autoplay(); }\n#endif\n'
      '\t// volume is treated in special way and triggered every frame\n')
+
+# Closing from the HOME Menu: by then the screen and the sound chip are no longer ours, so waiting
+# for a refresh, the GPU or a sound buffer never returns and the console stays on "Closing
+# software". Skip the drawing and the waits once the system has asked us to close.
+edit('platform/3ds/plat.c', 'static void gx_wait(void)\n{\n\tgxCmdQueueWait(',
+     'static void gx_wait(void)\n{\n\tif (!aptShouldClose())\n\t\tgxCmdQueueWait(')
+edit('platform/3ds/plat.c', '\tif (!inited || w <= 0 || h <= 0)', '\tif (!inited || aptShouldClose() || w <= 0 || h <= 0)')
+edit('platform/3ds/plat.c', 'void plat_video_wait_vsync(void)\n{\n\tgspWaitForVBlank();',
+     'void plat_video_wait_vsync(void)\n{\n\tif (!aptShouldClose())\n\t\tgspWaitForVBlank();')
+edit('platform/3ds/plat.c', 'for (i = 0; i < 2; i++) {\n\t\tu16 w, h;',
+     'for (i = 0; i < 2 && !aptShouldClose(); i++) {\n\t\tu16 w, h;')
+edit('platform/libpicofe/3ds/sndout_3ds.c', '#include <3ds/ndsp/channel.h>\n',
+     '#include <3ds/ndsp/channel.h>\n#include <3ds/services/apt.h>\n')
+edit('platform/libpicofe/3ds/sndout_3ds.c', 'while (sndout_3ds_busy())', 'while (!aptShouldClose() && sndout_3ds_busy())')
 
 # Build the glue and the generated files along with the core.
 gen = ' '.join(f'rec/{f[:-2]}.o' for f in sorted(os.listdir(os.path.join(out, 'rec'))) if f.endswith('.c'))
