@@ -119,29 +119,33 @@ static void draw_hud(void) {
     for (int i = 0; i < BW * BH * 3; i++)         /* the artwork, dimmed */
         cv[i] = bg[i] * 2 / 7;
 
-    board(8, 8, 304, 76);                                  /* time and lives */
-    centred(76, 8, 48, 8, 108, 30, 4);
-    centred(140, 8, 36, 8, 246, 30, 4);
+    /* Each character's side is two lines: the weapon carried and how many shots are left (only
+     * there while armed), over the fish or cheese collected. Between the time and the lives the
+     * game counts cookies. */
+    board(8, 8, 304, 76);                                  /* time, cookies and lives */
+    centred(72, 8, 48, 8, 84, 30, 4);
+    centred(120, 8, 16, 8, 180, 34, 3);
+    centred(140, 8, 36, 8, 252, 30, 4);
 
     if (!two) {
         board(8, 92, 304, 140);
         if (jerry) {                                        /* levels Jerry plays alone */
             centred(224, 8, 16, 16, 80, 110, 5);
-            centred(186, 16, 36, 8, 212, 132, 5);
+            centred(184, 8, 40, 16, 212, 110, 5);
             energy(137, 160, 204, 5);
         } else {
             centred(16, 8, 24, 16, 80, 110, 5);             /* face */
-            centred(40, 16, 32, 8, 212, 132, 5);            /* what has been collected */
+            centred(40, 8, 32, 16, 212, 110, 5);            /* weapon and what has been collected */
             energy(80, 160, 204, 5);
         }
     } else {
         board(8, 92, 148, 140);
         board(164, 92, 148, 140);
-        centred(16, 8, 24, 16, 82, 107, 4);
-        centred(40, 16, 32, 8, 82, 174, 4);
+        centred(16, 8, 24, 16, 82, 104, 3);
+        centred(40, 8, 32, 16, 82, 160, 3);
         energy(80, 82, 217, 2);
-        centred(224, 8, 16, 16, 238, 107, 4);
-        centred(186, 16, 36, 8, 238, 174, 4);
+        centred(224, 8, 16, 16, 238, 104, 3);
+        centred(184, 8, 40, 16, 238, 160, 3);
         energy(137, 238, 217, 2);
     }
 }

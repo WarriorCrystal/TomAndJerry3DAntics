@@ -19,8 +19,8 @@ and 2DS are untested the build should work properly but it has not been tested.
 
 - The whole game program, unchanged.
 - Picture and sound, through PicoDrive.
-- The **lower screen**: during a level, the game's own time, lives, faces, fish or cheese count and
-  energy bars, enlarged. It follows the layout for Tom, for Jerry alone and for two players. Outside
+- The **lower screen**: during a level, the game's own time, lives, faces, fish or cheese count,
+  weapon and ammo count, cookie counter and energy bars, enlarged. It follows the layout for Tom, for Jerry alone and for two players. Outside
   levels it shows the title art.
 - The **top screen** shows the level on its whole height, scaled evenly, without the old HUD strip.
 - The HOME Menu icon, banner and banner music, made from your copy during the build.
