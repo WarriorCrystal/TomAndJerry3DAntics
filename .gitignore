@@ -1,0 +1,16 @@
+# Made by setup.ps1 / build.ps1: toolchains, your copy of the game, everything derived from it
+/tools/
+/original/
+/build/
+/out/
+/coverage/
+
+# Never commit game files
+*.md.bak
+*.gen
+*.smd
+*.bin
+*.3dsx
+*.cia
+*.elf
+__pycache__/
